@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chemex Water Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1b1410;
+    --surface: #241a15;
+    --surface-2: #2c211a;
+    --cream: #f2e9d8;
+    --copper: #c8814a;
+    --copper-bright: #e0a06a;
+    --muted: #a5917d;
+    --line: rgba(242,233,216,0.10);
+    --line-strong: rgba(242,233,216,0.18);
+    --good: #8fae7a;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: 28px 16px 48px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 920px;
+  }
+
+  header.top {
+    text-align: left;
+    margin-bottom: 22px;
+    padding: 0 4px;
+  }
+
+  header.top h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(1.5rem, 4vw, 2.1rem);
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+
+  header.top p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+    max-width: 46ch;
+    line-height: 1.5;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: 1fr; }
+    .visual { max-width: 200px; margin: 0 auto 8px; }
+  }
+
+  /* ---- visual: chemex vessel ---- */
+  .visual {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 14px 16px;
+    position: sticky;
+    top: 20px;
+  }
+
+  .visual svg { width: 100%; height: auto; display: block; }
+
+  .capacity-line { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 4; }
+  .capacity-label { fill: var(--muted); font-size: 8px; font-family: 'Inter', sans-serif; }
+
+  .fill-note {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .fill-note strong { color: var(--copper-bright); font-weight: 600; }
+
+  .fill-note.warn strong { color: #d97a5f; }
+
+  select.size-select {
+    width: 100%;
+    margin-top: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    padding: 8px 10px;
+    border-radius: 10px;
+    appearance: none;
+  }
+  select.size-select:focus-visible { outline: 2px solid var(--copper-bright); outline-offset: 2px; }
+
+  /* ---- panel ---- */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px 22px 8px;
+  }
+
+  .field { margin-bottom: 22px; }
+
+  .field > label.section-label {
+    display: block;
+    font-size: 0.78rem;
+    text-transform: none;
+    color: var(--muted);
+    margin-bottom: 10px;
+    letter-spacing: 0.01em;
+  }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .stepper button {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--cream);
+    font-size: 1.2rem;
+    cursor: pointer;
+    line-height: 1;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .stepper button:hover { background: #3a2c22; border-color: var(--copper); }
+  .stepper button:focus-visible { outline: 2px solid var(--copper-bright); outline-offset: 2px; }
+
+  .stepper input[type="number"] {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    color: var(--cream);
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 2rem;
+    text-align: center;
+    -moz-appearance: textfield;
+  }
+  .stepper input[type="number"]::-webkit-outer-spin-button,
+  .stepper input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  .stepper input[type="number"]:focus-visible { outline: 2px solid var(--copper-bright); outline-offset: 4px; border-radius: 6px; }
+  .stepper .unit { color: var(--muted); font-size: 0.95rem; margin-left: -8px; }
+
+  .segmented {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .segmented button {
+    flex: 1;
+    min-width: 64px;
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .segmented button:hover { border-color: var(--copper); }
+  .segmented button.active {
+    background: var(--copper);
+    border-color: var(--copper);
+    color: #23150c;
+  }
+  .segmented button:focus-visible { outline: 2px solid var(--copper-bright); outline-offset: 2px; }
+
+  .ratio-custom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .ratio-custom input {
+    width: 60px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    padding: 6px 8px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .ratio-custom input:focus-visible { outline: 2px solid var(--copper-bright); outline-offset: 2px; }
+
+  details.advanced {
+    margin-bottom: 20px;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+  details.advanced summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  details.advanced summary::before {
+    content: '›';
+    display: inline-block;
+    transition: transform 0.15s;
+    font-size: 1.1rem;
+  }
+  details.advanced[open] summary::before { transform: rotate(90deg); }
+  details.advanced summary:focus-visible { outline: 2px solid var(--copper-bright); outline-offset: 2px; }
+
+  .adv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  @media (max-width: 480px) { .adv-grid { grid-template-columns: 1fr; } }
+
+  .adv-field label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .adv-field .adv-input {
+    display: flex;
+    align-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 6px 10px;
+  }
+  .adv-field .adv-input input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    text-align: right;
+  }
+  .adv-field .adv-input input:focus-visible { outline: none; }
+  .adv-field .adv-input span { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
+
+  .adv-note {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-top: 14px;
+  }
+
+  .reset-link {
+    background: none;
+    border: none;
+    color: var(--copper-bright);
+    font-size: 0.78rem;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* ---- results ---- */
+  .results {
+    border-top: 1px solid var(--line-strong);
+    padding-top: 20px;
+    padding-bottom: 18px;
+  }
+
+  .result-hero {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+
+  .result-hero .num {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: clamp(2.4rem, 8vw, 3.2rem);
+    color: var(--copper-bright);
+    line-height: 1;
+  }
+  .result-hero .num-unit {
+    font-size: 1.1rem;
+    color: var(--muted);
+  }
+
+  .result-caption {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin-bottom: 18px;
+  }
+  .result-caption strong { color: var(--cream); font-weight: 600; }
+
+  .breakdown {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 18px;
+    font-size: 0.88rem;
+  }
+  .breakdown li {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .breakdown li:last-child {
+    border-bottom: none;
+    border-top: 1px solid var(--line-strong);
+    color: var(--cream);
+    font-weight: 600;
+    padding-top: 10px;
+    margin-top: 2px;
+  }
+  .breakdown li span:last-child { font-variant-numeric: tabular-nums; }
+
+  .pour-plan {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .pour-plan strong { color: var(--cream); }
+
+  footer.foot {
+    margin-top: 20px;
+    padding: 0 4px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.6;
+    max-width: 70ch;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <h1>Chemex water calculator</h1>
+    <p>Set your dose and ratio — this works out how much water to pour so what lands in the carafe still matches your ratio, after the grounds and filter soak some up.</p>
+  </header>
+
+  <div class="layout">
+
+    <div class="visual">
+      <svg viewBox="0 0 120 190" aria-hidden="true">
+        <!-- neck/collar -->
+        <path d="M 44 8 L 76 8 L 68 78 L 52 78 Z" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
+        <!-- wood collar band -->
+        <rect x="40" y="70" width="40" height="14" rx="2" fill="#5a3a24" stroke="#3a2515" stroke-width="1"/>
+        <!-- body -->
+        <path id="chemexBody" d="M 52 78 L 20 172 Q 60 186 100 172 L 68 78 Z" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
+        <clipPath id="bodyClip">
+          <path d="M 52 78 L 20 172 Q 60 186 100 172 L 68 78 Z"/>
+        </clipPath>
+        <!-- liquid fill -->
+        <rect id="liquidFill" x="15" y="180" width="90" height="0" fill="var(--copper)" opacity="0.75" clip-path="url(#bodyClip)"/>
+        <!-- capacity guide lines -->
+        <g id="capacityLines"></g>
+      </svg>
+      <select class="size-select" id="chemexSize" aria-label="Chemex size">
+        <option value="3">3-cup Chemex</option>
+        <option value="6" selected>6-cup Chemex</option>
+        <option value="8">8-cup Chemex</option>
+        <option value="10">10-cup Chemex</option>
+      </select>
+      <p class="fill-note" id="fillNote">— of carafe capacity</p>
+    </div>
+
+    <div class="panel">
+
+      <div class="field">
+        <label class="section-label" for="dose">Coffee dose</label>
+        <div class="stepper">
+          <button type="button" id="doseDown" aria-label="Decrease dose">−</button>
+          <input type="number" id="dose" value="30" min="5" max="120" step="1">
+          <span class="unit">grams</span>
+          <button type="button" id="doseUp" aria-label="Increase dose">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="section-label">Ratio (water : coffee)</label>
+        <div class="segmented" id="ratioButtons" role="group" aria-label="Ratio presets">
+          <button type="button" data-ratio="15">1:15</button>
+          <button type="button" data-ratio="16" class="active">1:16</button>
+          <button type="button" data-ratio="17">1:17</button>
+          <button type="button" data-ratio="custom">Custom</button>
+        </div>
+        <div class="ratio-custom" id="customRatioWrap" style="display:none;">
+          1 g coffee : <input type="number" id="customRatio" value="16" min="10" max="20" step="0.5"> g water
+        </div>
+      </div>
+
+      <details class="advanced" id="advDetails">
+        <summary>Filter &amp; grounds retention</summary>
+        <div class="adv-grid">
+          <div class="adv-field">
+            <label for="filterAbs">Water held by the filter</label>
+            <div class="adv-input">
+              <input type="number" id="filterAbs" value="20" min="0" max="60" step="1">
+              <span>g</span>
+            </div>
+          </div>
+          <div class="adv-field">
+            <label for="retentionFactor">Water held by grounds</label>
+            <div class="adv-input">
+              <input type="number" id="retentionFactor" value="2.0" min="0.5" max="4" step="0.1">
+              <span>× dose</span>
+            </div>
+          </div>
+        </div>
+        <p class="adv-note">
+          These are typical starting estimates — Chemex's thick bonded filter holds noticeably more water than a thin V60-style filter, and spent grounds generally hold around twice their dry weight. The exact figures depend on your grind size and filter batch. To calibrate: after a brew, weigh the coffee that actually made it into the carafe, subtract that from the water you poured, and split the difference between the two fields above (or just lump it all into "grounds" — the total is what matters). <button class="reset-link" id="resetAdv" type="button">Reset to defaults</button>
+        </p>
+      </details>
+
+      <div class="results" aria-live="polite">
+        <div class="result-hero">
+          <span class="num" id="totalWater">352</span>
+          <span class="num-unit">g of water to pour</span>
+        </div>
+        <p class="result-caption">to end up with about <strong id="yieldOut">320 g</strong> of brewed coffee in the carafe, at a 1:<span id="ratioOut">16</span> ratio.</p>
+
+        <ul class="breakdown">
+          <li><span>Brewed coffee (dose × ratio)</span><span id="bYield">320 g</span></li>
+          <li><span>Held by grounds</span><span id="bGrounds">60 g</span></li>
+          <li><span>Held by filter</span><span id="bFilter">20 g</span></li>
+          <li><span>Total water to pour</span><span id="bTotal">400 g</span></li>
+        </ul>
+
+        <div class="pour-plan">
+          Bloom with about <strong id="bloomAmt">60 g</strong> (roughly 2× the dose), let it sit 30–45 seconds, then pour the remaining <strong id="restAmt">340 g</strong> in a few slow stages.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer class="foot">
+    Retention varies with grind size, roast, and how long the coffee sits before you weigh it — treat these as a solid starting point and dial them in with your own scale over a few brews.
+  </footer>
+
+</div>
+
+<script>
+(function() {
+  const doseInput = document.getElementById('dose');
+  const doseUp = document.getElementById('doseUp');
+  const doseDown = document.getElementById('doseDown');
+  const ratioButtons = document.getElementById('ratioButtons');
+  const customRatioWrap = document.getElementById('customRatioWrap');
+  const customRatioInput = document.getElementById('customRatio');
+  const filterAbsInput = document.getElementById('filterAbs');
+  const retentionFactorInput = document.getElementById('retentionFactor');
+  const chemexSizeSelect = document.getElementById('chemexSize');
+  const resetAdvBtn = document.getElementById('resetAdv');
+
+  const totalWaterEl = document.getElementById('totalWater');
+  const yieldOutEl = document.getElementById('yieldOut');
+  const ratioOutEl = document.getElementById('ratioOut');
+  const bYieldEl = document.getElementById('bYield');
+  const bGroundsEl = document.getElementById('bGrounds');
+  const bFilterEl = document.getElementById('bFilter');
+  const bTotalEl = document.getElementById('bTotal');
+  const bloomAmtEl = document.getElementById('bloomAmt');
+  const restAmtEl = document.getElementById('restAmt');
+  const liquidFill = document.getElementById('liquidFill');
+  const capacityLines = document.getElementById('capacityLines');
+  const fillNote = document.getElementById('fillNote');
+
+  const sizeDefaults = {
+    '3':  { capacity: 470,  filterAbs: 15 },
+    '6':  { capacity: 887,  filterAbs: 20 },
+    '8':  { capacity: 1183, filterAbs: 25 },
+    '10': { capacity: 1478, filterAbs: 30 }
+  };
+
+  let currentRatio = 16;
+
+  function activeRatioButton() {
+    return ratioButtons.querySelector('button.active');
+  }
+
+  ratioButtons.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    ratioButtons.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (btn.dataset.ratio === 'custom') {
+      customRatioWrap.style.display = 'flex';
+      currentRatio = parseFloat(customRatioInput.value) || 16;
+    } else {
+      customRatioWrap.style.display = 'none';
+      currentRatio = parseFloat(btn.dataset.ratio);
+    }
+    calculate();
+  });
+
+  customRatioInput.addEventListener('input', () => {
+    currentRatio = parseFloat(customRatioInput.value) || 16;
+    calculate();
+  });
+
+  doseUp.addEventListener('click', () => {
+    doseInput.value = Math.min(120, (parseFloat(doseInput.value) || 0) + 1);
+    calculate();
+  });
+  doseDown.addEventListener('click', () => {
+    doseInput.value = Math.max(5, (parseFloat(doseInput.value) || 0) - 1);
+    calculate();
+  });
+  doseInput.addEventListener('input', calculate);
+  filterAbsInput.addEventListener('input', calculate);
+  retentionFactorInput.addEventListener('input', calculate);
+
+  chemexSizeSelect.addEventListener('change', () => {
+    const size = sizeDefaults[chemexSizeSelect.value];
+    filterAbsInput.value = size.filterAbs;
+    drawCapacityLines();
+    calculate();
+  });
+
+  resetAdvBtn.addEventListener('click', () => {
+    const size = sizeDefaults[chemexSizeSelect.value];
+    filterAbsInput.value = size.filterAbs;
+    retentionFactorInput.value = 2.0;
+    calculate();
+  });
+
+  function drawCapacityLines() {
+    capacityLines.innerHTML = '';
+    const maxCap = sizeDefaults[chemexSizeSelect.value].capacity;
+    // draw a couple of reference lines relative to selected size: 50% and 100%
+    const marks = [
+      { frac: 1.0, label: chemexSizeSelect.options[chemexSizeSelect.selectedIndex].value + '-cup line' }
+    ];
+    marks.forEach(m => {
+      const y = 180 - (m.frac * 100); // rough visual mapping, see fillHeight()
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', 16); line.setAttribute('x2', 104);
+      line.setAttribute('y1', y); line.setAttribute('y2', y);
+      line.setAttribute('class', 'capacity-line');
+      capacityLines.appendChild(line);
+    });
+  }
+
+  function fillHeight(totalWater, capacity) {
+    // maps 0..capacity to svg y-range: body spans roughly y=78 (top, narrow) to y=180 (bottom)
+    // use bottom-anchored rect height, capped visually
+    const frac = Math.max(0, Math.min(1.15, totalWater / capacity));
+    const maxHeight = 100; // px of svg height available for full capacity
+    const h = frac * maxHeight;
+    liquidFill.setAttribute('y', 180 - h);
+    liquidFill.setAttribute('height', h);
+    return frac;
+  }
+
+  function calculate() {
+    const dose = Math.max(0, parseFloat(doseInput.value) || 0);
+    const ratio = currentRatio || 16;
+    const filterAbs = Math.max(0, parseFloat(filterAbsInput.value) || 0);
+    const retentionFactor = Math.max(0, parseFloat(retentionFactorInput.value) || 0);
+
+    const targetYield = dose * ratio;
+    const groundsRetention = dose * retentionFactor;
+    const totalWater = targetYield + groundsRetention + filterAbs;
+    const bloom = dose * 2;
+    const rest = Math.max(0, totalWater - bloom);
+
+    totalWaterEl.textContent = Math.round(totalWater);
+    yieldOutEl.textContent = Math.round(targetYield) + ' g';
+    ratioOutEl.textContent = (ratio % 1 === 0) ? ratio : ratio.toFixed(1);
+    bYieldEl.textContent = Math.round(targetYield) + ' g';
+    bGroundsEl.textContent = Math.round(groundsRetention) + ' g';
+    bFilterEl.textContent = Math.round(filterAbs) + ' g';
+    bTotalEl.textContent = Math.round(totalWater) + ' g';
+    bloomAmtEl.textContent = Math.round(bloom) + ' g';
+    restAmtEl.textContent = Math.round(rest) + ' g';
+
+    const capacity = sizeDefaults[chemexSizeSelect.value].capacity;
+    const frac = fillHeight(totalWater, capacity);
+    const pct = Math.round(frac * 100);
+    fillNote.innerHTML = '<strong>' + pct + '%</strong> of the ' + chemexSizeSelect.value + '-cup line';
+    fillNote.classList.toggle('warn', frac > 1.0);
+  }
+
+  drawCapacityLines();
+  calculate();
+})();
+</script>
+
+</body>
+</html>
