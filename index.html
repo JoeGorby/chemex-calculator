@@ -23,6 +23,9 @@
 
   * { box-sizing: border-box; }
 
+  /* Stop double-tap-to-zoom (e.g. tapping +/- quickly on iOS) while keeping pinch zoom. */
+  html, button, input, select, summary { touch-action: manipulation; }
+
   html, body {
     margin: 0;
     padding: 0;
