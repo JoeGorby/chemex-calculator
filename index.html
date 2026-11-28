@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chemex Water Calculator</title>
+<title>Pourover Calculator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -80,7 +80,7 @@
     .visual { max-width: 200px; margin: 0 auto 8px; }
   }
 
-  /* ---- visual: chemex vessel ---- */
+  /* ---- visual: brewer drawing ---- */
   .visual {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -93,6 +93,8 @@
   }
   
   .visual svg { width: 100%; height: auto; display: block; }
+  .visual .segmented { margin-bottom: 14px; }
+  .visual .segmented button { min-width: 0; padding: 8px 4px; font-size: 0.85rem; }
 
   .capacity-line { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 4; }
 
@@ -398,34 +400,48 @@
 <div class="app">
 
   <header class="top">
-    <h1>Chemex water calculator</h1>
-    <p>Set your dose and ratio — this works out how much water to pour so what lands in the carafe still matches your ratio, after the grounds and filter soak some up.</p>
+    <h1>Pourover calculator</h1>
+    <p>Set your dose and ratio — this works out how much water to pour so what lands in the carafe or server still matches your ratio, after the grounds and filter soak some up.</p>
   </header>
 
   <div class="layout">
 
     <div class="visual">
+      <div class="segmented" id="brewerButtons" role="group" aria-label="Brewer">
+        <button type="button" data-brewer="chemex" aria-pressed="true" class="active">Chemex</button>
+        <button type="button" data-brewer="v60" aria-pressed="false">Hario V60</button>
+      </div>
       <svg viewBox="0 0 120 190" aria-hidden="true">
-        <!-- neck/collar -->
-        <path d="M 44 8 L 76 8 L 68 78 L 52 78 Z" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
-        <!-- wood collar band -->
-        <rect x="40" y="70" width="40" height="14" rx="2" fill="#5a3a24" stroke="#3a2515" stroke-width="1"/>
-        <!-- body -->
-        <path id="chemexBody" d="M 52 78 L 20 172 Q 60 186 100 172 L 68 78 Z" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
-        <clipPath id="bodyClip">
-          <path d="M 52 78 L 20 172 Q 60 186 100 172 L 68 78 Z"/>
-        </clipPath>
-        <!-- liquid fill -->
-        <rect id="liquidFill" x="15" y="180" width="90" height="0" fill="var(--copper)" opacity="0.75" clip-path="url(#bodyClip)"/>
-        <!-- capacity guide lines -->
+        <defs>
+          <clipPath id="chemexClip">
+            <path d="M 52 78 L 20 172 Q 60 186 100 172 L 68 78 Z"/>
+          </clipPath>
+          <clipPath id="v60Clip">
+            <path d="M 36 84 L 84 84 Q 94 98 94 114 L 94 168 Q 94 178 84 178 L 36 178 Q 26 178 26 168 L 26 114 Q 26 98 36 84 Z"/>
+          </clipPath>
+        </defs>
+        <!-- Chemex: neck, wood collar, body -->
+        <g id="chemexArt">
+          <path d="M 44 8 L 76 8 L 68 78 L 52 78 Z" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
+          <rect x="40" y="70" width="40" height="14" rx="2" fill="#5a3a24" stroke="#3a2515" stroke-width="1"/>
+          <path d="M 52 78 L 20 172 Q 60 186 100 172 L 68 78 Z" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
+        </g>
+        <!-- Hario V60: cone dripper sitting on a glass server -->
+        <g id="v60Art" style="display:none">
+          <path d="M 20 18 L 100 18 L 72 70 L 48 70 Z" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
+          <path d="M 44 26 L 56 64 M 60 26 L 60 64 M 76 26 L 64 64" stroke="var(--line)" stroke-width="1"/>
+          <path d="M 94 30 Q 110 32 106 46 Q 102 56 86 52" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
+          <rect x="32" y="70" width="56" height="7" rx="2" fill="#a8432f" stroke="#6e2a1d" stroke-width="1"/>
+          <path d="M 36 84 L 84 84 Q 94 98 94 114 L 94 168 Q 94 178 84 178 L 36 178 Q 26 178 26 168 L 26 114 Q 26 98 36 84 Z" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
+          <path d="M 94 108 Q 112 110 112 132 Q 112 154 94 158" fill="none" stroke="var(--line-strong)" stroke-width="2"/>
+          <path d="M 36 84 L 30 80" stroke="var(--line-strong)" stroke-width="1.5"/>
+        </g>
+        <!-- liquid fill (clip path and range set per brewer) -->
+        <rect id="liquidFill" x="15" y="180" width="90" height="0" fill="var(--copper)" opacity="0.75" clip-path="url(#chemexClip)"/>
+        <!-- capacity guide line -->
         <g id="capacityLines"></g>
       </svg>
-      <select class="size-select" id="chemexSize" aria-label="Chemex size">
-        <option value="3">3-cup Chemex</option>
-        <option value="6" selected>6-cup Chemex</option>
-        <option value="8">8-cup Chemex</option>
-        <option value="10">10-cup Chemex</option>
-      </select>
+      <select class="size-select" id="sizeSelect" aria-label="Brewer size"></select>
       <p class="fill-note" id="fillNote"><strong>54%</strong> of the 6-cup line</p>
     </div>
 
@@ -473,7 +489,7 @@
           </div>
         </div>
         <p class="adv-note">
-          These are typical starting estimates — Chemex's thick bonded filter holds noticeably more water than a thin V60-style filter, and spent grounds generally hold around twice their dry weight. The exact figures depend on your grind size and filter batch. To calibrate: after a brew, weigh the coffee that actually made it into the carafe, subtract that from the water you poured, and split the difference between the two fields above (or just lump it all into "grounds" — the total is what matters). <button class="reset-link" id="resetAdv" type="button">Reset to defaults</button>
+          These are typical starting estimates for the selected brewer — Chemex's thick bonded filter holds noticeably more water than a thin V60-style filter, and spent grounds generally hold around twice their dry weight. The exact figures depend on your grind size and filter batch. To calibrate: after a brew, weigh the coffee that actually made it into the carafe or server, subtract that from the water you poured, and split the difference between the two fields above (or just lump it all into "grounds" — the total is what matters). <button class="reset-link" id="resetAdv" type="button">Reset to defaults</button>
         </p>
       </details>
 
@@ -484,7 +500,7 @@
           <span class="num" id="totalWater">560</span>
           <span class="num-unit">g of water to pour</span>
         </div>
-        <p class="result-caption">to end up with about <strong id="yieldOut">480 g</strong> of brewed coffee in the carafe, at a 1:<span id="ratioOut">16</span> ratio.</p>
+        <p class="result-caption">to end up with about <strong id="yieldOut">480 g</strong> of brewed coffee in the carafe or server, at a 1:<span id="ratioOut">16</span> ratio.</p>
 
         <ul class="breakdown">
           <li><span>Brewed coffee (dose × ratio)</span><span id="bYield">480 g</span></li>
@@ -517,7 +533,8 @@
   const customRatioInput = document.getElementById('customRatio');
   const filterAbsInput = document.getElementById('filterAbs');
   const retentionFactorInput = document.getElementById('retentionFactor');
-  const chemexSizeSelect = document.getElementById('chemexSize');
+  const sizeSelect = document.getElementById('sizeSelect');
+  const brewerButtons = document.getElementById('brewerButtons');
   const resetAdvBtn = document.getElementById('resetAdv');
 
   const totalWaterEl = document.getElementById('totalWater');
@@ -533,15 +550,38 @@
   const capacityLines = document.getElementById('capacityLines');
   const fillNote = document.getElementById('fillNote');
 
-  const sizeDefaults = {
-    '3':  { capacity: 470,  filterAbs: 15 },
-    '6':  { capacity: 887,  filterAbs: 20 },
-    '8':  { capacity: 1183, filterAbs: 25 },
-    '10': { capacity: 1478, filterAbs: 30 }
+  // Each brewer: its drawing, where the liquid sits in the SVG, and its sizes.
+  // fill.bottom = SVG y of the vessel floor; fill.full = SVG height that represents 100% capacity.
+  const brewers = {
+    chemex: {
+      art: 'chemexArt', clip: 'chemexClip', vessel: 'carafe',
+      fill: { bottom: 180, full: 100 },
+      defaultSize: '6',
+      sizes: {
+        '3':  { label: '3-cup Chemex',  line: '3-cup line',  capacity: 470,  filterAbs: 15 },
+        '6':  { label: '6-cup Chemex',  line: '6-cup line',  capacity: 887,  filterAbs: 20 },
+        '8':  { label: '8-cup Chemex',  line: '8-cup line',  capacity: 1183, filterAbs: 25 },
+        '10': { label: '10-cup Chemex', line: '10-cup line', capacity: 1478, filterAbs: 30 }
+      }
+    },
+    v60: {
+      art: 'v60Art', clip: 'v60Clip', vessel: 'server',
+      fill: { bottom: 178, full: 82 },
+      defaultSize: '02',
+      sizes: {
+        '01': { label: 'V60 01 · 360 ml', line: '360 ml server', capacity: 360, filterAbs: 4 },
+        '02': { label: 'V60 02 · 600 ml', line: '600 ml server', capacity: 600, filterAbs: 5 },
+        '03': { label: 'V60 03 · 800 ml', line: '800 ml server', capacity: 800, filterAbs: 6 }
+      }
+    }
   };
 
+  let currentBrewer = 'chemex';
+  const brewer = () => brewers[currentBrewer];
+  const size = () => brewer().sizes[sizeSelect.value];
+
   let currentRatio = 16;
-  let currentSize = chemexSizeSelect.value;
+  let currentDefaultFilter = 20; // default filter value for the current brewer + size
   const srStatus = document.getElementById('srStatus');
   let srTimer = null;
 
@@ -603,20 +643,62 @@
   clampOnChange(filterAbsInput, 20);
   clampOnChange(retentionFactorInput, 2, n => n.toFixed(1));
 
-  chemexSizeSelect.addEventListener('change', () => {
-    const size = sizeDefaults[chemexSizeSelect.value];
-    // Only swap in the new size's default if the user hasn't calibrated the filter value.
-    if (parseFloat(filterAbsInput.value) === sizeDefaults[currentSize].filterAbs) {
-      filterAbsInput.value = size.filterAbs;
+  // Only swap in the new default filter value if the user hasn't calibrated it.
+  function applySizeDefaults() {
+    if (parseFloat(filterAbsInput.value) === currentDefaultFilter) {
+      filterAbsInput.value = size().filterAbs;
     }
-    currentSize = chemexSizeSelect.value;
+    currentDefaultFilter = size().filterAbs;
+  }
+
+  function saveChoice() {
+    try {
+      localStorage.setItem('pourover.brewer', currentBrewer);
+      localStorage.setItem('pourover.size.' + currentBrewer, sizeSelect.value);
+    } catch (e) { /* storage unavailable (private mode) — ignore */ }
+  }
+
+  function loadSize(key) {
+    try { return localStorage.getItem('pourover.size.' + key); } catch (e) { return null; }
+  }
+
+  function setBrewer(key, preferredSize) {
+    currentBrewer = key;
+    const b = brewer();
+    brewerButtons.querySelectorAll('button').forEach(btn => {
+      const on = btn.dataset.brewer === key;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    Object.values(brewers).forEach(o => {
+      document.getElementById(o.art).style.display = (o === b) ? '' : 'none';
+    });
+    liquidFill.setAttribute('clip-path', 'url(#' + b.clip + ')');
+    sizeSelect.innerHTML = '';
+    Object.entries(b.sizes).forEach(([value, s]) => sizeSelect.add(new Option(s.label, value)));
+    sizeSelect.value = (preferredSize && b.sizes[preferredSize]) ? preferredSize : b.defaultSize;
+    // Different brewer = different filter paper, so start from that brewer's default.
+    filterAbsInput.value = currentDefaultFilter = size().filterAbs;
     drawCapacityLines();
     calculate();
+  }
+
+  brewerButtons.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn || btn.dataset.brewer === currentBrewer) return;
+    setBrewer(btn.dataset.brewer, loadSize(btn.dataset.brewer));
+    saveChoice();
+  });
+
+  sizeSelect.addEventListener('change', () => {
+    applySizeDefaults();
+    drawCapacityLines();
+    calculate();
+    saveChoice();
   });
 
   resetAdvBtn.addEventListener('click', () => {
-    const size = sizeDefaults[chemexSizeSelect.value];
-    filterAbsInput.value = size.filterAbs;
+    filterAbsInput.value = size().filterAbs;
     retentionFactorInput.value = '2.0';
     calculate();
   });
@@ -624,7 +706,7 @@
   function drawCapacityLines() {
     capacityLines.innerHTML = '';
     // single reference line at 100% of the selected size's capacity
-    const y = 180 - 100; // rough visual mapping, see fillHeight()
+    const y = brewer().fill.bottom - brewer().fill.full; // rough visual mapping, see fillHeight()
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     line.setAttribute('x1', 16); line.setAttribute('x2', 104);
     line.setAttribute('y1', y); line.setAttribute('y2', y);
@@ -632,13 +714,13 @@
     capacityLines.appendChild(line);
   }
 
-  function fillHeight(carafeVolume, capacity) {
-    // maps 0..capacity to svg y-range: body spans roughly y=78 (top, narrow) to y=180 (bottom)
+  function fillHeight(vesselVolume, capacity) {
+    // maps 0..capacity to the brewer's svg fill range (linear, so only a rough visual)
     // use bottom-anchored rect height; only the drawing is capped, the returned fraction is not
-    const frac = Math.max(0, carafeVolume / capacity);
-    const maxHeight = 100; // px of svg height available for full capacity
-    const h = Math.min(1.15, frac) * maxHeight;
-    liquidFill.setAttribute('y', 180 - h);
+    const { bottom, full } = brewer().fill;
+    const frac = Math.max(0, vesselVolume / capacity);
+    const h = Math.min(1.15, frac) * full;
+    liquidFill.setAttribute('y', bottom - h);
     liquidFill.setAttribute('height', h);
     return frac;
   }
@@ -667,10 +749,9 @@
     bloomAmtEl.textContent = Math.round(bloom) + ' g';
     restAmtEl.textContent = Math.round(rest) + ' g';
 
-    const capacity = sizeDefaults[chemexSizeSelect.value].capacity;
-    const frac = fillHeight(targetYield, capacity);
+    const frac = fillHeight(targetYield, size().capacity);
     const pct = Math.round(frac * 100);
-    fillNote.innerHTML = '<strong>' + pct + '%</strong> of the ' + chemexSizeSelect.value + '-cup line';
+    fillNote.innerHTML = '<strong>' + pct + '%</strong> of the ' + size().line;
     fillNote.classList.toggle('warn', frac > 1.0);
 
     // Announce a short summary once typing pauses, instead of re-reading the whole results block.
@@ -678,12 +759,18 @@
     clearTimeout(srTimer);
     srTimer = setTimeout(() => {
       srStatus.textContent = 'Pour ' + Math.round(totalWater) + ' grams of water for about ' +
-        Math.round(targetYield) + ' grams of coffee. ' + pct + ' percent of the carafe.';
+        Math.round(targetYield) + ' grams of coffee. ' + pct + ' percent of the ' + brewer().vessel + '.';
     }, 700);
   }
 
-  drawCapacityLines();
-  calculate();
+  // Start on ?brewer=v60 (shareable link), else the last brewer used, else Chemex.
+  let startBrewer = new URLSearchParams(location.search).get('brewer');
+  if (!brewers[startBrewer]) {
+    try { startBrewer = localStorage.getItem('pourover.brewer'); } catch (e) { startBrewer = null; }
+  }
+  if (!brewers[startBrewer]) startBrewer = 'chemex';
+  setBrewer(startBrewer, loadSize(startBrewer));
+  saveChoice();
   announce = true;
 })();
 </script>
