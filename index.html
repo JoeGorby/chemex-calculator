@@ -550,9 +550,9 @@
   }
 
   // On blur/enter, write the clamped value back so the field matches what's being used.
-  function clampOnChange(input, fallback) {
+  function clampOnChange(input, fallback, format = String) {
     input.addEventListener('change', () => {
-      input.value = readNum(input, fallback);
+      input.value = format(readNum(input, fallback));
       calculate();
     });
   }
@@ -598,7 +598,7 @@
   retentionFactorInput.addEventListener('input', calculate);
   clampOnChange(doseInput, 30);
   clampOnChange(filterAbsInput, 20);
-  clampOnChange(retentionFactorInput, 2);
+  clampOnChange(retentionFactorInput, 2, n => n.toFixed(1));
 
   chemexSizeSelect.addEventListener('change', () => {
     const size = sizeDefaults[chemexSizeSelect.value];
@@ -614,7 +614,7 @@
   resetAdvBtn.addEventListener('click', () => {
     const size = sizeDefaults[chemexSizeSelect.value];
     filterAbsInput.value = size.filterAbs;
-    retentionFactorInput.value = 2.0;
+    retentionFactorInput.value = '2.0';
     calculate();
   });
 
