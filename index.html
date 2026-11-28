@@ -92,7 +92,6 @@
   .visual svg { width: 100%; height: auto; display: block; }
 
   .capacity-line { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 4; }
-  .capacity-label { fill: var(--muted); font-size: 8px; font-family: 'Inter', sans-serif; }
 
   .fill-note {
     text-align: center;
@@ -112,7 +111,7 @@
     border: 1px solid var(--line-strong);
     color: var(--cream);
     font-family: 'Inter', sans-serif;
-    font-size: 0.85rem;
+    font-size: 1rem;
     padding: 8px 10px;
     border-radius: 10px;
     appearance: none;
@@ -129,7 +128,7 @@
 
   .field { margin-bottom: 22px; }
 
-  .field > label.section-label {
+  .field > .section-label {
     display: block;
     font-size: 0.78rem;
     text-transform: none;
@@ -220,7 +219,7 @@
     border: 1px solid var(--line-strong);
     color: var(--cream);
     font-family: 'Inter', sans-serif;
-    font-size: 0.9rem;
+    font-size: 1rem;
     padding: 6px 8px;
     border-radius: 8px;
     text-align: center;
@@ -242,6 +241,7 @@
     align-items: center;
     gap: 8px;
   }
+  details.advanced summary::-webkit-details-marker { display: none; }
   details.advanced summary::before {
     content: '›';
     display: inline-block;
@@ -280,7 +280,7 @@
     border: none;
     color: var(--cream);
     font-family: 'Inter', sans-serif;
-    font-size: 0.95rem;
+    font-size: 1rem;
     text-align: right;
   }
   .adv-field .adv-input input:focus-visible { outline: none; }
@@ -371,6 +371,16 @@
   }
   .pour-plan strong { color: var(--cream); }
 
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
   footer.foot {
     margin-top: 20px;
     padding: 0 4px;
@@ -413,7 +423,7 @@
         <option value="8">8-cup Chemex</option>
         <option value="10">10-cup Chemex</option>
       </select>
-      <p class="fill-note" id="fillNote">— of carafe capacity</p>
+      <p class="fill-note" id="fillNote"><strong>54%</strong> of the 6-cup line</p>
     </div>
 
     <div class="panel">
@@ -429,15 +439,15 @@
       </div>
 
       <div class="field">
-        <label class="section-label">Ratio (water : coffee)</label>
-        <div class="segmented" id="ratioButtons" role="group" aria-label="Ratio presets">
-          <button type="button" data-ratio="15">1:15</button>
-          <button type="button" data-ratio="16" class="active">1:16</button>
-          <button type="button" data-ratio="17">1:17</button>
-          <button type="button" data-ratio="custom">Custom</button>
+        <span class="section-label" id="ratioLabel">Ratio (coffee : water)</span>
+        <div class="segmented" id="ratioButtons" role="group" aria-labelledby="ratioLabel">
+          <button type="button" data-ratio="15" aria-pressed="false">1:15</button>
+          <button type="button" data-ratio="16" aria-pressed="true" class="active">1:16</button>
+          <button type="button" data-ratio="17" aria-pressed="false">1:17</button>
+          <button type="button" data-ratio="custom" aria-pressed="false">Custom</button>
         </div>
         <div class="ratio-custom" id="customRatioWrap" style="display:none;">
-          1 g coffee : <input type="number" id="customRatio" value="16" min="10" max="20" step="0.5"> g water
+          1 g coffee : <input type="number" id="customRatio" aria-label="Grams of water per gram of coffee" value="16" min="10" max="20" step="0.5"> g water
         </div>
       </div>
 
@@ -464,22 +474,24 @@
         </p>
       </details>
 
-      <div class="results" aria-live="polite">
+      <p class="sr-only" id="srStatus" aria-live="polite"></p>
+
+      <div class="results">
         <div class="result-hero">
-          <span class="num" id="totalWater">352</span>
+          <span class="num" id="totalWater">560</span>
           <span class="num-unit">g of water to pour</span>
         </div>
-        <p class="result-caption">to end up with about <strong id="yieldOut">320 g</strong> of brewed coffee in the carafe, at a 1:<span id="ratioOut">16</span> ratio.</p>
+        <p class="result-caption">to end up with about <strong id="yieldOut">480 g</strong> of brewed coffee in the carafe, at a 1:<span id="ratioOut">16</span> ratio.</p>
 
         <ul class="breakdown">
-          <li><span>Brewed coffee (dose × ratio)</span><span id="bYield">320 g</span></li>
+          <li><span>Brewed coffee (dose × ratio)</span><span id="bYield">480 g</span></li>
           <li><span>Held by grounds</span><span id="bGrounds">60 g</span></li>
           <li><span>Held by filter</span><span id="bFilter">20 g</span></li>
-          <li><span>Total water to pour</span><span id="bTotal">400 g</span></li>
+          <li><span>Total water to pour</span><span id="bTotal">560 g</span></li>
         </ul>
 
         <div class="pour-plan">
-          Bloom with about <strong id="bloomAmt">60 g</strong> (roughly 2× the dose), let it sit 30–45 seconds, then pour the remaining <strong id="restAmt">340 g</strong> in a few slow stages.
+          Bloom with about <strong id="bloomAmt">60 g</strong> (roughly 2× the dose), let it sit 30–45 seconds, then pour the remaining <strong id="restAmt">500 g</strong> in a few slow stages.
         </div>
       </div>
 
@@ -526,19 +538,37 @@
   };
 
   let currentRatio = 16;
+  let currentSize = chemexSizeSelect.value;
+  const srStatus = document.getElementById('srStatus');
+  let srTimer = null;
 
-  function activeRatioButton() {
-    return ratioButtons.querySelector('button.active');
+  // Read a number from an input, falling back and clamping to the input's min/max.
+  function readNum(input, fallback) {
+    const v = parseFloat(input.value);
+    const n = Number.isFinite(v) ? v : fallback;
+    return Math.min(parseFloat(input.max), Math.max(parseFloat(input.min), n));
+  }
+
+  // On blur/enter, write the clamped value back so the field matches what's being used.
+  function clampOnChange(input, fallback) {
+    input.addEventListener('change', () => {
+      input.value = readNum(input, fallback);
+      calculate();
+    });
   }
 
   ratioButtons.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
-    ratioButtons.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    ratioButtons.querySelectorAll('button').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
     btn.classList.add('active');
+    btn.setAttribute('aria-pressed', 'true');
     if (btn.dataset.ratio === 'custom') {
       customRatioWrap.style.display = 'flex';
-      currentRatio = parseFloat(customRatioInput.value) || 16;
+      currentRatio = readNum(customRatioInput, 16);
     } else {
       customRatioWrap.style.display = 'none';
       currentRatio = parseFloat(btn.dataset.ratio);
@@ -547,7 +577,11 @@
   });
 
   customRatioInput.addEventListener('input', () => {
-    currentRatio = parseFloat(customRatioInput.value) || 16;
+    currentRatio = readNum(customRatioInput, 16);
+    calculate();
+  });
+  customRatioInput.addEventListener('change', () => {
+    customRatioInput.value = currentRatio = readNum(customRatioInput, 16);
     calculate();
   });
 
@@ -562,10 +596,17 @@
   doseInput.addEventListener('input', calculate);
   filterAbsInput.addEventListener('input', calculate);
   retentionFactorInput.addEventListener('input', calculate);
+  clampOnChange(doseInput, 30);
+  clampOnChange(filterAbsInput, 20);
+  clampOnChange(retentionFactorInput, 2);
 
   chemexSizeSelect.addEventListener('change', () => {
     const size = sizeDefaults[chemexSizeSelect.value];
-    filterAbsInput.value = size.filterAbs;
+    // Only swap in the new size's default if the user hasn't calibrated the filter value.
+    if (parseFloat(filterAbsInput.value) === sizeDefaults[currentSize].filterAbs) {
+      filterAbsInput.value = size.filterAbs;
+    }
+    currentSize = chemexSizeSelect.value;
     drawCapacityLines();
     calculate();
   });
@@ -579,37 +620,33 @@
 
   function drawCapacityLines() {
     capacityLines.innerHTML = '';
-    const maxCap = sizeDefaults[chemexSizeSelect.value].capacity;
-    // draw a couple of reference lines relative to selected size: 50% and 100%
-    const marks = [
-      { frac: 1.0, label: chemexSizeSelect.options[chemexSizeSelect.selectedIndex].value + '-cup line' }
-    ];
-    marks.forEach(m => {
-      const y = 180 - (m.frac * 100); // rough visual mapping, see fillHeight()
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', 16); line.setAttribute('x2', 104);
-      line.setAttribute('y1', y); line.setAttribute('y2', y);
-      line.setAttribute('class', 'capacity-line');
-      capacityLines.appendChild(line);
-    });
+    // single reference line at 100% of the selected size's capacity
+    const y = 180 - 100; // rough visual mapping, see fillHeight()
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', 16); line.setAttribute('x2', 104);
+    line.setAttribute('y1', y); line.setAttribute('y2', y);
+    line.setAttribute('class', 'capacity-line');
+    capacityLines.appendChild(line);
   }
 
-  function fillHeight(totalWater, capacity) {
+  function fillHeight(carafeVolume, capacity) {
     // maps 0..capacity to svg y-range: body spans roughly y=78 (top, narrow) to y=180 (bottom)
-    // use bottom-anchored rect height, capped visually
-    const frac = Math.max(0, Math.min(1.15, totalWater / capacity));
+    // use bottom-anchored rect height; only the drawing is capped, the returned fraction is not
+    const frac = Math.max(0, carafeVolume / capacity);
     const maxHeight = 100; // px of svg height available for full capacity
-    const h = frac * maxHeight;
+    const h = Math.min(1.15, frac) * maxHeight;
     liquidFill.setAttribute('y', 180 - h);
     liquidFill.setAttribute('height', h);
     return frac;
   }
 
+  let announce = false; // stays quiet for the initial render
+
   function calculate() {
-    const dose = Math.max(0, parseFloat(doseInput.value) || 0);
+    const dose = readNum(doseInput, 30);
     const ratio = currentRatio || 16;
-    const filterAbs = Math.max(0, parseFloat(filterAbsInput.value) || 0);
-    const retentionFactor = Math.max(0, parseFloat(retentionFactorInput.value) || 0);
+    const filterAbs = readNum(filterAbsInput, 20);
+    const retentionFactor = readNum(retentionFactorInput, 2);
 
     const targetYield = dose * ratio;
     const groundsRetention = dose * retentionFactor;
@@ -628,14 +665,23 @@
     restAmtEl.textContent = Math.round(rest) + ' g';
 
     const capacity = sizeDefaults[chemexSizeSelect.value].capacity;
-    const frac = fillHeight(totalWater, capacity);
+    const frac = fillHeight(targetYield, capacity);
     const pct = Math.round(frac * 100);
     fillNote.innerHTML = '<strong>' + pct + '%</strong> of the ' + chemexSizeSelect.value + '-cup line';
     fillNote.classList.toggle('warn', frac > 1.0);
+
+    // Announce a short summary once typing pauses, instead of re-reading the whole results block.
+    if (!announce) return;
+    clearTimeout(srTimer);
+    srTimer = setTimeout(() => {
+      srStatus.textContent = 'Pour ' + Math.round(totalWater) + ' grams of water for about ' +
+        Math.round(targetYield) + ' grams of coffee. ' + pct + ' percent of the carafe.';
+    }, 700);
   }
 
   drawCapacityLines();
   calculate();
+  announce = true;
 })();
 </script>
 
