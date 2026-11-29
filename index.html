@@ -210,6 +210,19 @@
   }
   .segmented button:focus-visible { outline: 2px solid var(--copper-bright); outline-offset: 2px; }
 
+  [hidden] { display: none !important; }
+
+  .field-help {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.5;
+    margin: 10px 0 0;
+  }
+
+  .presets { margin-top: 12px; }
+  .presets button { font-size: 0.82rem; padding: 8px 6px; }
+  .segmented button:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--line-strong); }
+
   .ratio-custom {
     display: flex;
     align-items: center;
@@ -336,12 +349,39 @@
     color: var(--muted);
   }
 
+  .result-dose {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1.5rem;
+    margin: 0 0 12px;
+    color: var(--cream);
+  }
+  .result-dose .dose-num { color: var(--copper-bright); font-weight: 700; font-size: 2rem; }
+
   .result-caption {
     color: var(--muted);
     font-size: 0.92rem;
-    margin-bottom: 18px;
+    margin-bottom: 6px;
   }
   .result-caption strong { color: var(--cream); font-weight: 600; }
+
+  .result-sub {
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin: 0 0 18px;
+  }
+  .result-sub strong { color: var(--cream); font-weight: 600; }
+
+  .capacity-warn {
+    margin: -6px 0 18px;
+    padding: 10px 12px;
+    border-left: 3px solid #d97a5f;
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--cream);
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
 
   .breakdown {
     list-style: none;
@@ -401,7 +441,7 @@
 
   <header class="top">
     <h1>Pourover calculator</h1>
-    <p>Set your dose and ratio — this works out how much water to pour so what lands in the carafe or server still matches your ratio, after the grounds and filter soak some up.</p>
+    <p>Set your dose (or how much brewed coffee you want) and ratio — this works out how much water to pour so what lands in the carafe or server still matches your ratio, after the grounds and filter soak some up.</p>
   </header>
 
   <div class="layout">
@@ -448,6 +488,29 @@
     <div class="panel">
 
       <div class="field">
+        <span class="section-label" id="modeLabel">Start from</span>
+        <div class="segmented" id="modeButtons" role="group" aria-labelledby="modeLabel">
+          <button type="button" data-mode="dose" aria-pressed="true" class="active">Coffee dose</button>
+          <button type="button" data-mode="yield" aria-pressed="false">Coffee wanted</button>
+        </div>
+      </div>
+
+      <div class="field" id="targetField" hidden>
+        <label class="section-label" for="target">Brewed coffee wanted (g)</label>
+        <div class="stepper">
+          <button type="button" id="targetDown" aria-label="Decrease brewed coffee wanted by 10 grams">−</button>
+          <input type="number" id="target" value="500" min="100" max="1064" step="1">
+          <span class="unit">grams</span>
+          <button type="button" id="targetUp" aria-label="Increase brewed coffee wanted by 10 grams">+</button>
+        </div>
+        <div class="segmented presets" id="presetButtons" role="group" aria-label="Quick amounts">
+          <button type="button" data-target="350" aria-pressed="false">1 mug (350 g)</button>
+          <button type="button" data-target="700" aria-pressed="false">2 mugs (700 g)</button>
+          <button type="button" data-target="fill" id="fillPreset" aria-pressed="false">Fill to 6-cup line</button>
+        </div>
+      </div>
+
+      <div class="field" id="doseField">
         <label class="section-label" for="dose">Coffee dose</label>
         <div class="stepper">
           <button type="button" id="doseDown" aria-label="Decrease dose">−</button>
@@ -458,7 +521,7 @@
       </div>
 
       <div class="field">
-        <span class="section-label" id="ratioLabel">Ratio (coffee : water)</span>
+        <span class="section-label" id="ratioLabel">Ratio (coffee : brewed coffee)</span>
         <div class="segmented" id="ratioButtons" role="group" aria-labelledby="ratioLabel">
           <button type="button" data-ratio="15" aria-pressed="false">1:15</button>
           <button type="button" data-ratio="16" aria-pressed="true" class="active">1:16</button>
@@ -466,8 +529,9 @@
           <button type="button" data-ratio="custom" aria-pressed="false">Custom</button>
         </div>
         <div class="ratio-custom" id="customRatioWrap" style="display:none;">
-          1 g coffee : <input type="number" id="customRatio" aria-label="Grams of water per gram of coffee" value="16" min="10" max="20" step="0.5"> g water
+          1 g coffee : <input type="number" id="customRatio" aria-label="Grams of brewed coffee per gram of coffee" value="16" min="10" max="20" step="0.5"> g brewed coffee
         </div>
+        <p class="field-help" id="ratioHelp">Grams of brewed coffee that end up in the <span id="vesselName">carafe</span> per gram of ground coffee — not grams of water poured. The extra water the grounds and filter hold is added on top.</p>
       </div>
 
       <details class="advanced" id="advDetails">
@@ -496,11 +560,14 @@
       <p class="sr-only" id="srStatus" aria-live="polite"></p>
 
       <div class="results">
+        <p class="result-dose" id="resultDose" hidden>Use <span class="dose-num" id="doseOut">31.5</span> g coffee</p>
         <div class="result-hero">
           <span class="num" id="totalWater">560</span>
           <span class="num-unit">g of water to pour</span>
         </div>
-        <p class="result-caption">to end up with about <strong id="yieldOut">480 g</strong> of brewed coffee in the carafe or server, at a 1:<span id="ratioOut">16</span> ratio.</p>
+        <p class="result-caption">to end up with about <strong id="yieldOut">480 g</strong> of brewed coffee in the carafe or server, at a 1:<span id="ratioOut">16</span> ratio.<span id="yieldNote" hidden></span></p>
+        <p class="result-sub">Effective brew ratio <strong id="effRatioOut">1:18.7</strong> (total water poured ÷ coffee — the figure many recipes quote).</p>
+        <p class="capacity-warn" id="capacityWarn" hidden></p>
 
         <ul class="breakdown">
           <li><span>Brewed coffee (dose × ratio)</span><span id="bYield">480 g</span></li>
@@ -550,6 +617,21 @@
   const capacityLines = document.getElementById('capacityLines');
   const fillNote = document.getElementById('fillNote');
 
+  const modeButtons = document.getElementById('modeButtons');
+  const doseField = document.getElementById('doseField');
+  const targetField = document.getElementById('targetField');
+  const targetInput = document.getElementById('target');
+  const targetUp = document.getElementById('targetUp');
+  const targetDown = document.getElementById('targetDown');
+  const presetButtons = document.getElementById('presetButtons');
+  const fillPreset = document.getElementById('fillPreset');
+  const resultDoseEl = document.getElementById('resultDose');
+  const doseOutEl = document.getElementById('doseOut');
+  const yieldNoteEl = document.getElementById('yieldNote');
+  const effRatioOutEl = document.getElementById('effRatioOut');
+  const capacityWarnEl = document.getElementById('capacityWarn');
+  const vesselNameEl = document.getElementById('vesselName');
+
   // Each brewer: its drawing, where the liquid sits in the SVG, and its sizes.
   // fill.bottom = SVG y of the vessel floor; fill.full = SVG height that represents 100% capacity.
   const brewers = {
@@ -581,6 +663,8 @@
   const size = () => brewer().sizes[sizeSelect.value];
 
   let currentRatio = 16;
+  let currentMode = 'dose';  // 'dose' = start from coffee dose, 'yield' = start from brewed coffee wanted
+  let lastDose = 30;         // dose used by the last calculate(), carried over when switching modes
   let currentDefaultFilter = 20; // default filter value for the current brewer + size
   const srStatus = document.getElementById('srStatus');
   let srTimer = null;
@@ -643,6 +727,68 @@
   clampOnChange(filterAbsInput, 20);
   clampOnChange(retentionFactorInput, 2, n => n.toFixed(1));
 
+  // ---- "Coffee wanted" mode: target input, stepper, presets ----
+  targetUp.addEventListener('click', () => {
+    targetInput.value = Math.min(parseFloat(targetInput.max), (parseFloat(targetInput.value) || 0) + 10);
+    calculate();
+  });
+  targetDown.addEventListener('click', () => {
+    targetInput.value = Math.max(parseFloat(targetInput.min), (parseFloat(targetInput.value) || 0) - 10);
+    calculate();
+  });
+  targetInput.addEventListener('input', calculate);
+  clampOnChange(targetInput, 500);
+
+  const presetValue = (btn) => btn.dataset.target === 'fill' ? size().capacity : parseFloat(btn.dataset.target);
+
+  presetButtons.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn || btn.disabled) return;
+    targetInput.value = presetValue(btn);
+    calculate();
+  });
+
+  // Target range is 100 g up to 120% of the selected size; presets beyond that are disabled.
+  function updateTargetLimits() {
+    const max = Math.round(size().capacity * 1.2);
+    targetInput.max = max;
+    fillPreset.textContent = 'Fill to ' + size().line;
+    presetButtons.querySelectorAll('button').forEach(btn => {
+      btn.disabled = presetValue(btn) > max;
+    });
+    if (parseFloat(targetInput.value) > max) targetInput.value = max;
+  }
+
+  function setMode(mode, carryOver) {
+    if (carryOver && mode !== currentMode) {
+      // Keep the same brew when flipping modes, so the numbers don't jump.
+      if (mode === 'yield') {
+        targetInput.value = Math.round(lastDose * (currentRatio || 16));
+        targetInput.value = readNum(targetInput, 500);
+      } else {
+        doseInput.value = lastDose;
+      }
+    }
+    currentMode = mode;
+    modeButtons.querySelectorAll('button').forEach(btn => {
+      const on = btn.dataset.mode === mode;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const wanted = mode === 'yield';
+    targetField.hidden = !wanted;
+    doseField.hidden = wanted;
+    resultDoseEl.hidden = !wanted;
+    calculate();
+  }
+
+  modeButtons.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn || btn.dataset.mode === currentMode) return;
+    setMode(btn.dataset.mode, true);
+    saveChoice();
+  });
+
   // Only swap in the new default filter value if the user hasn't calibrated it.
   function applySizeDefaults() {
     if (parseFloat(filterAbsInput.value) === currentDefaultFilter) {
@@ -655,6 +801,7 @@
     try {
       localStorage.setItem('pourover.brewer', currentBrewer);
       localStorage.setItem('pourover.size.' + currentBrewer, sizeSelect.value);
+      localStorage.setItem('pourover.mode', currentMode);
     } catch (e) { /* storage unavailable (private mode) — ignore */ }
   }
 
@@ -679,6 +826,8 @@
     sizeSelect.value = (preferredSize && b.sizes[preferredSize]) ? preferredSize : b.defaultSize;
     // Different brewer = different filter paper, so start from that brewer's default.
     filterAbsInput.value = currentDefaultFilter = size().filterAbs;
+    vesselNameEl.textContent = b.vessel;
+    updateTargetLimits();
     drawCapacityLines();
     calculate();
   }
@@ -692,6 +841,7 @@
 
   sizeSelect.addEventListener('change', () => {
     applySizeDefaults();
+    updateTargetLimits();
     drawCapacityLines();
     calculate();
     saveChoice();
@@ -727,11 +877,19 @@
 
   let announce = false; // stays quiet for the initial render
 
+  const fmtDose = d => (d % 1 === 0) ? String(d) : d.toFixed(1);
+
   function calculate() {
-    const dose = readNum(doseInput, 30);
     const ratio = currentRatio || 16;
     const filterAbs = readNum(filterAbsInput, 20);
     const retentionFactor = readNum(retentionFactorInput, 2);
+    const wanted = currentMode === 'yield';
+
+    // In "Coffee wanted" mode, work back to a dose rounded to the nearest 0.5 g,
+    // then compute everything below from that rounded dose so the breakdown adds up.
+    const requested = wanted ? readNum(targetInput, 500) : null;
+    const dose = wanted ? Math.round(requested / ratio * 2) / 2 : readNum(doseInput, 30);
+    lastDose = dose;
 
     const targetYield = dose * ratio;
     const groundsRetention = dose * retentionFactor;
@@ -748,18 +906,49 @@
     bTotalEl.textContent = Math.round(totalWater) + ' g';
     bloomAmtEl.textContent = Math.round(bloom) + ' g';
     restAmtEl.textContent = Math.round(rest) + ' g';
+    effRatioOutEl.textContent = '1:' + (totalWater / dose).toFixed(1);
 
-    const frac = fillHeight(targetYield, size().capacity);
+    doseOutEl.textContent = fmtDose(dose);
+    const yieldShown = Math.round(targetYield);
+    const showNote = wanted && yieldShown !== Math.round(requested);
+    yieldNoteEl.hidden = !showNote;
+    yieldNoteEl.textContent = showNote
+      ? ' That’s the closest to your ' + Math.round(requested) + ' g with the dose rounded to the nearest 0.5 g.'
+      : '';
+    presetButtons.querySelectorAll('button').forEach(btn => {
+      const on = wanted && presetValue(btn) === requested;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    const cap = size().capacity;
+    const frac = fillHeight(targetYield, cap);
     const pct = Math.round(frac * 100);
+    // In "Coffee wanted" mode the target is what the user asked for; dose rounding can nudge
+    // the actual yield a gram or two past it, which shouldn't trip the warning on "Fill to line".
+    const yieldOver = (wanted ? requested : targetYield) > cap;
+    const totalOver = totalWater > cap;
     fillNote.innerHTML = '<strong>' + pct + '%</strong> of the ' + size().line;
-    fillNote.classList.toggle('warn', frac > 1.0);
+    fillNote.classList.toggle('warn', yieldOver);
+
+    let warning = '';
+    if (yieldOver) {
+      warning = 'Heads up: ' + yieldShown + ' g of brewed coffee is more than the ' + size().line +
+        ' (' + cap + ' ml) holds. Pick a bigger size or brew less.';
+    } else if (totalOver) {
+      warning = 'Heads up: you’ll pour ' + Math.round(totalWater) + ' g in total, more than the ' + size().line +
+        ' (' + cap + ' ml). The coffee in the ' + brewer().vessel + ' still fits, but pour in stages and let it drain between pours.';
+    }
+    capacityWarnEl.textContent = warning;
+    capacityWarnEl.hidden = !warning;
 
     // Announce a short summary once typing pauses, instead of re-reading the whole results block.
     if (!announce) return;
     clearTimeout(srTimer);
     srTimer = setTimeout(() => {
-      srStatus.textContent = 'Pour ' + Math.round(totalWater) + ' grams of water for about ' +
-        Math.round(targetYield) + ' grams of coffee. ' + pct + ' percent of the ' + brewer().vessel + '.';
+      srStatus.textContent = (wanted ? 'Use ' + fmtDose(dose) + ' grams of coffee. ' : '') +
+        'Pour ' + Math.round(totalWater) + ' grams of water for about ' +
+        Math.round(targetYield) + ' grams of coffee. ' + pct + ' percent of the ' + brewer().vessel + '. ' + warning;
     }, 700);
   }
 
@@ -770,6 +959,9 @@
   }
   if (!brewers[startBrewer]) startBrewer = 'chemex';
   setBrewer(startBrewer, loadSize(startBrewer));
+  let startMode = null;
+  try { startMode = localStorage.getItem('pourover.mode'); } catch (e) { /* ignore */ }
+  if (startMode === 'yield') setMode('yield', false);
   saveChoice();
   announce = true;
 })();
