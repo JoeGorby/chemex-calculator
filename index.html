@@ -540,7 +540,7 @@
           <div class="adv-field">
             <label for="filterAbs">Water held by the filter</label>
             <div class="adv-input">
-              <input type="number" id="filterAbs" value="20" min="0" max="60" step="1">
+              <input type="number" id="filterAbs" value="0" min="0" max="60" step="1">
               <span>g</span>
             </div>
           </div>
@@ -553,7 +553,7 @@
           </div>
         </div>
         <p class="adv-note">
-          These are typical starting estimates for the selected brewer — Chemex's thick bonded filter holds noticeably more water than a thin V60-style filter, and spent grounds generally hold around twice their dry weight. The exact figures depend on your grind size and filter batch. To calibrate: after a brew, weigh the coffee that actually made it into the carafe or server, subtract that from the water you poured, and split the difference between the two fields above (or just lump it all into "grounds" — the total is what matters). <button class="reset-link" id="resetAdv" type="button">Reset to defaults</button>
+          Filter water defaults to 0 g, assuming you pre-wet (rinse) the filter so it's already saturated before you pour. If you brew with a dry filter, set it to roughly 15–30 g for a Chemex or 4–6 g for a V60. Spent grounds generally hold around twice their dry weight. The exact figures depend on your grind size and filter batch. To calibrate: after a brew, weigh the coffee that actually made it into the carafe or server, subtract that from the water you poured, and split the difference between the two fields above (or just lump it all into "grounds" — the total is what matters). <button class="reset-link" id="resetAdv" type="button">Reset to defaults</button>
         </p>
       </details>
 
@@ -572,7 +572,7 @@
         <ul class="breakdown">
           <li><span>Brewed coffee (dose × ratio)</span><span id="bYield">480 g</span></li>
           <li><span>Held by grounds</span><span id="bGrounds">60 g</span></li>
-          <li><span>Held by filter</span><span id="bFilter">20 g</span></li>
+          <li><span>Held by filter</span><span id="bFilter">0 g</span></li>
           <li><span>Total water to pour</span><span id="bTotal">560 g</span></li>
         </ul>
 
@@ -640,10 +640,10 @@
       fill: { bottom: 180, full: 100 },
       defaultSize: '6',
       sizes: {
-        '3':  { label: '3-cup Chemex',  line: '3-cup line',  capacity: 470,  filterAbs: 15 },
-        '6':  { label: '6-cup Chemex',  line: '6-cup line',  capacity: 887,  filterAbs: 20 },
-        '8':  { label: '8-cup Chemex',  line: '8-cup line',  capacity: 1183, filterAbs: 25 },
-        '10': { label: '10-cup Chemex', line: '10-cup line', capacity: 1478, filterAbs: 30 }
+        '3':  { label: '3-cup Chemex',  line: '3-cup line',  capacity: 470,  filterAbs: 0 },
+        '6':  { label: '6-cup Chemex',  line: '6-cup line',  capacity: 887,  filterAbs: 0 },
+        '8':  { label: '8-cup Chemex',  line: '8-cup line',  capacity: 1183, filterAbs: 0 },
+        '10': { label: '10-cup Chemex', line: '10-cup line', capacity: 1478, filterAbs: 0 }
       }
     },
     v60: {
@@ -651,9 +651,9 @@
       fill: { bottom: 178, full: 82 },
       defaultSize: '02',
       sizes: {
-        '01': { label: 'V60 01 · 360 ml', line: '360 ml server', capacity: 360, filterAbs: 4 },
-        '02': { label: 'V60 02 · 600 ml', line: '600 ml server', capacity: 600, filterAbs: 5 },
-        '03': { label: 'V60 03 · 800 ml', line: '800 ml server', capacity: 800, filterAbs: 6 }
+        '01': { label: 'V60 01 · 360 ml', line: '360 ml server', capacity: 360, filterAbs: 0 },
+        '02': { label: 'V60 02 · 600 ml', line: '600 ml server', capacity: 600, filterAbs: 0 },
+        '03': { label: 'V60 03 · 800 ml', line: '800 ml server', capacity: 800, filterAbs: 0 }
       }
     }
   };
@@ -665,7 +665,7 @@
   let currentRatio = 16;
   let currentMode = 'dose';  // 'dose' = start from coffee dose, 'yield' = start from brewed coffee wanted
   let lastDose = 30;         // dose used by the last calculate(), carried over when switching modes
-  let currentDefaultFilter = 20; // default filter value for the current brewer + size
+  let currentDefaultFilter = 0; // default filter value for the current brewer + size
   const srStatus = document.getElementById('srStatus');
   let srTimer = null;
 
@@ -724,7 +724,7 @@
   filterAbsInput.addEventListener('input', calculate);
   retentionFactorInput.addEventListener('input', calculate);
   clampOnChange(doseInput, 30);
-  clampOnChange(filterAbsInput, 20);
+  clampOnChange(filterAbsInput, 0);
   clampOnChange(retentionFactorInput, 2, n => n.toFixed(1));
 
   // ---- "Coffee wanted" mode: target input, stepper, presets ----
@@ -881,7 +881,7 @@
 
   function calculate() {
     const ratio = currentRatio || 16;
-    const filterAbs = readNum(filterAbsInput, 20);
+    const filterAbs = readNum(filterAbsInput, 0);
     const retentionFactor = readNum(retentionFactorInput, 2);
     const wanted = currentMode === 'yield';
 
